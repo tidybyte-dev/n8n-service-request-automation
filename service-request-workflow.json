@@ -1,0 +1,77 @@
+{
+  "name": "Service Request Automation (Webhook -> JS -> Telegram)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "service-request",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        300
+      ],
+      "webhookId": "service-request-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\n\nif (!body.name || !body.phone) {\n  throw new Error('Missing required fields: name or phone');\n}\n\nconst cleanPhone = String(body.phone).replace(/[^\\d+]/g, '');\nconst date = new Date().toLocaleString('uk-UA');\nconst text = [\n  'Нова сервісна заявка',\n  '',\n  `Клієнт: ${body.name}`,\n  `Телефон: ${cleanPhone}`,\n  `Обʼєкт: ${body.object || 'Не вказано'}`,\n  `Опис: ${body.issue || '-'}`,\n  `Час: ${date}`\n].join('\\n');\n\nreturn [{\n  json: {\n    name: String(body.name).trim(),\n    phone: cleanPhone,\n    object: body.object || 'Не вказано',\n    issue: body.issue || '-',\n    date,\n    telegramText: text\n  }\n}];"
+      },
+      "id": "a1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Validate & Format (JS)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.telegramText }}",
+        "additionalFields": {}
+      },
+      "id": "a1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate & Format (JS)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate & Format (JS)": {
+      "main": [
+        [
+          {
+            "node": "Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
